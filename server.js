@@ -9,7 +9,7 @@ const DATA_FILE = path.join(__dirname, 'data.json');
 app.use(express.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
-const DEFAULT_DATA = { config: { currency: 'PKR' }, accounts: [], investments: [], bonds: [], savings: [] };
+const DEFAULT_DATA = { config: { currency: 'PKR' }, accounts: [], investments: [], bonds: [], savings: [], salaries: [] };
 
 let db = null;
 
@@ -290,6 +290,10 @@ app.post('/api/import-sheet', async (req, res) => {
   }
 });
 
+app.get('/api/status', (req, res) => {
+  res.json({ storage: db ? 'postgresql' : 'json-file', dbUrl: !!process.env.DATABASE_URL });
+});
+
 initDB().then(() => {
   app.listen(PORT, () => {
     console.log(`Family Wealth Portfolio running at http://localhost:${PORT}`);
@@ -298,5 +302,8 @@ initDB().then(() => {
   });
 }).catch(err => {
   console.error('Database init failed:', err.message);
-  process.exit(1);
+  console.log('Falling back to JSON file storage');
+  app.listen(PORT, () => {
+    console.log(`Family Wealth Portfolio running at http://localhost:${PORT} (JSON file mode)`);
+  });
 });
