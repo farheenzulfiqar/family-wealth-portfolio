@@ -184,7 +184,7 @@
       <button class="tab active" data-tab="overview">Overview</button>
       <button class="tab" data-tab="accounts">Accounts</button>
       <button class="tab" data-tab="investments">Investments</button>
-      <button class="tab" data-tab="bonds">Bonds</button>
+      <button class="tab" data-tab="bonds">Prize Bonds</button>
       <button class="tab" data-tab="savings">Savings</button>
       <button class="tab" data-tab="salary">Salary</button>
       <button class="tab" data-tab="import">Import</button>
@@ -237,24 +237,17 @@
     }
     function accBal(aid){
       const iv=S.investments.filter(i=>i.accountId===aid).reduce((s,i)=>s+(i.currentValue||0),0);
-      const bv=S.bonds.filter(b=>b.accountId===aid).reduce((s,b)=>s+(b.purchasePrice||0),0);
+      const bv=S.bonds.filter(b=>b.accountId===aid).reduce((s,b)=>s+bondTotalCost(b),0);
       const sv=S.savings.filter(x=>x.accountId===aid).reduce((s,x)=>s+(x.amount||0),0);
       return iv+bv+sv;
     }
-    function bondProfit(b){
-      if(!b.purchaseDate)return 0;
-      const now=Date.now(), pd=new Date(b.purchaseDate).getTime();
-      const md=b.maturityDate?new Date(b.maturityDate).getTime():now;
-      const held=Math.min(now,md)-pd;
-      const years=Math.max(0,held/(365.25*864e5));
-      const coupon=(b.faceValue||0)*(b.couponRate||0)/100*years;
-      const matured=b.maturityDate&&now>=md;
-      const capGain=matured?((b.faceValue||0)-(b.purchasePrice||0)):0;
-      return coupon+capGain;
-    }
+    const DENOMINATIONS=[100,200,750,1500,7500,15000,25000,40000];
+    function bondTotalCost(b){ return (b.denomination||0)*(b.quantity||1); }
+    function bondTotalPrizes(b){ return (b.prizesWon||[]).reduce((s,p)=>s+(p.amount||0),0); }
+    function bondProfit(b){ return bondTotalPrizes(b); }
     function bondStatus(b){
-      if(!b.maturityDate)return'Active';
-      return Date.now()>=new Date(b.maturityDate).getTime()?'Matured':'Active';
+      const draws=(b.prizesWon||[]).length;
+      return draws>0?`${draws} win${draws>1?'s':''}`:'No wins yet';
     }
     function accName(aid){ return S.accounts.find(a=>a.id===aid)?.name||'\u2014'; }
     function accOpts(sel){
@@ -377,8 +370,8 @@
       const tVal=S.investments.reduce((s,i)=>s+(i.currentValue||0),0);
       const iRet=tVal-tInv;
       const iPct=tInv>0?(iRet/tInv*100):0;
-      const tBond=S.bonds.reduce((s,b)=>s+(b.purchasePrice||0),0);
-      const tBondP=S.bonds.reduce((s,b)=>s+bondProfit(b),0);
+      const tBond=S.bonds.reduce((s,b)=>s+bondTotalCost(b),0);
+      const tBondP=S.bonds.reduce((s,b)=>s+bondTotalPrizes(b),0);
       const tSav=S.savings.reduce((s,x)=>s+(x.amount||0),0);
       const nw=tVal+tBond+tSav;
       const tGain=iRet+tBondP;
@@ -439,9 +432,9 @@
             <div class="st-s ${iRet>=0?'up':'down'}">${iRet>=0?'\u2191':'\u2193'} ${esc(fmt(Math.abs(iRet)))} (${esc(fmtP(iPct))})</div>
           </div>
           <div class="card">
-            <div class="st-l">Bonds</div>
+            <div class="st-l">Prize Bonds</div>
             <div class="st-v">${esc(fmt(tBond))}</div>
-            <div class="st-s ${tBondP>=0?'up':'down'}">Profit: ${esc(fmt(tBondP))}</div>
+            <div class="st-s ${tBondP>0?'up':''}">${tBondP>0?'&#127942; Prizes Won: '+esc(fmt(tBondP)):`${S.bonds.length} bond${S.bonds.length!==1?'s':''}`}</div>
           </div>
           <div class="card">
             <div class="st-l">Savings</div>
@@ -550,36 +543,35 @@
     }
 
     function rBonds(){
-      const tBond=S.bonds.reduce((s,b)=>s+(b.purchasePrice||0),0);
-      const tFace=S.bonds.reduce((s,b)=>s+(b.faceValue||0),0);
-      const tBondP=S.bonds.reduce((s,b)=>s+bondProfit(b),0);
-      const tAnnual=S.bonds.reduce((s,b)=>s+((b.faceValue||0)*(b.couponRate||0)/100),0);
+      const tBond=S.bonds.reduce((s,b)=>s+bondTotalCost(b),0);
+      const tQty=S.bonds.reduce((s,b)=>s+(b.quantity||1),0);
+      const tPrizes=S.bonds.reduce((s,b)=>s+bondTotalPrizes(b),0);
       return `
         <div class="cards" style="margin-bottom:24px">
           <div class="card"><div class="st-l">Total Invested</div><div class="st-v">${esc(fmt(tBond))}</div></div>
-          <div class="card"><div class="st-l">Face Value</div><div class="st-v">${esc(fmt(tFace))}</div></div>
-          <div class="card"><div class="st-l">Est. Annual Income</div><div class="st-v up">${esc(fmt(tAnnual))}</div></div>
-          <div class="card"><div class="st-l">Total Profit</div><div class="st-v ${tBondP>=0?'up':'down'}">${esc(fmt(tBondP))}</div></div>
+          <div class="card"><div class="st-l">Total Bonds</div><div class="st-v">${tQty}</div></div>
+          <div class="card"><div class="st-l">Prizes Won</div><div class="st-v ${tPrizes>0?'up':''}">${tPrizes>0?'&#127942; '+esc(fmt(tPrizes)):esc(fmt(0))}</div></div>
         </div>
-        <div class="sh" style="margin-top:0"><div class="sh-t">Bonds</div><button class="btn bp bsm" data-action="open" data-modal="bond">+ Add Bond</button></div>
+        <div class="sh" style="margin-top:0"><div class="sh-t">Prize Bonds</div><button class="btn bp bsm" data-action="open" data-modal="bond">+ Add Bond</button></div>
         ${S.bonds.length?`<div class="tw"><table>
-          <thead><tr><th>Name</th><th>Account</th><th class="tr">Purchase</th><th class="tr">Face Value</th><th class="tr">Coupon</th><th>Maturity</th><th class="tr">Profit</th><th></th></tr></thead>
+          <thead><tr><th>Bond Details</th><th>Account</th><th class="tr">Denomination</th><th class="tr">Qty</th><th class="tr">Total Cost</th><th>Draw Status</th><th class="tr">Prizes</th><th></th></tr></thead>
           <tbody>${S.bonds.map(b=>{
-            const p=bondProfit(b);
-            const st=bondStatus(b);
+            const cost=bondTotalCost(b);
+            const prizes=bondTotalPrizes(b);
+            const plist=(b.prizesWon||[]);
             return`<tr>
-              <td><strong>${esc(b.name)}</strong><br><span style="font-size:11px;color:var(--tx3)">${esc(fmtD(b.purchaseDate))}</span></td>
+              <td><strong>Rs ${(b.denomination||0).toLocaleString()}</strong>${b.serialStart?'<br><span style="font-size:11px;color:var(--tx3)">#'+esc(b.serialStart)+(b.serialEnd&&b.serialEnd!==b.serialStart?' \u2013 #'+esc(b.serialEnd):'')+'</span>':''}${b.purchaseDate?'<br><span style="font-size:11px;color:var(--tx3)">'+esc(fmtD(b.purchaseDate))+'</span>':''}</td>
               <td>${esc(accName(b.accountId))}</td>
-              <td class="tr">${esc(fmt(b.purchasePrice))}</td>
-              <td class="tr">${esc(fmt(b.faceValue))}</td>
-              <td class="tr">${esc((b.couponRate||0).toFixed(1))}%</td>
-              <td>${esc(fmtD(b.maturityDate))}<br><span class="bdg ${st==='Matured'?'bdg-s':'bdg-o'}">${st}</span></td>
-              <td class="tr ${p>=0?'up':'down'}"><strong>${esc(fmt(p))}</strong></td>
+              <td class="tr">${esc(fmt(b.denomination||0))}</td>
+              <td class="tr">${b.quantity||1}</td>
+              <td class="tr"><strong>${esc(fmt(cost))}</strong></td>
+              <td>${plist.length?plist.map(p=>`<div style="font-size:12px;margin:2px 0"><span class="bdg bdg-s">&#127942; ${esc(p.prize||'Prize')}</span> ${esc(fmt(p.amount||0))}</div>`).join(''):`<span class="bdg bdg-o">No wins yet</span>`}</td>
+              <td class="tr ${prizes>0?'up':''}">${prizes>0?'<strong>'+esc(fmt(prizes))+'</strong>':'\u2014'}</td>
               <td class="tr"><button class="btn bg bsm" data-action="edit" data-col="bonds" data-id="${esc(b.id)}">&#9998;</button><button class="btn bg bsm" data-action="del" data-col="bonds" data-id="${esc(b.id)}">&times;</button></td>
             </tr>`;
           }).join('')}</tbody>
         </table></div>`:`
-          <div class="empty"><span class="empty-icon">&#128230;</span><p><strong>No bonds tracked yet</strong></p><p>${S.accounts.length?'Add your first bond to track coupon income and maturity':'Add an account first, then track bonds'}</p>${S.accounts.length?`<button class="btn bp" style="margin-top:16px" data-action="open" data-modal="bond">+ Add Bond</button>`:''}</div>
+          <div class="empty"><span class="empty-icon">&#127922;</span><p><strong>No prize bonds yet</strong></p><p>${S.accounts.length?'Add your prize bonds to track draws and winnings':'Add an account first, then track prize bonds'}</p>${S.accounts.length?`<button class="btn bp" style="margin-top:16px" data-action="open" data-modal="bond">+ Add Bond</button>`:''}</div>
         `}`;
     }
 
@@ -738,27 +730,51 @@
         }
       } else if(S.modal==='bond'){
         if(!S.accounts.length){
-          html=`<h2>Add Bond</h2><p class="confirm-msg">Please add an account first.</p><div class="fa"><button class="btn bs" data-action="close">Cancel</button><button class="btn bp" data-action="open" data-modal="account">Add Account</button></div>`;
+          html=`<h2>Add Prize Bond</h2><p class="confirm-msg">Please add an account first.</p><div class="fa"><button class="btn bs" data-action="close">Cancel</button><button class="btn bp" data-action="open" data-modal="account">Add Account</button></div>`;
         } else {
           const b=ed?S.bonds.find(x=>x.id===ed):{};
-          html=`<h2>${ed?'Edit':'Add'} Bond</h2>
+          const plist=(b?.prizesWon||[]);
+          html=`<h2>${ed?'Edit':'Add'} Prize Bond</h2>
             <form data-type="bond">
-              <div class="fld"><label>Bond Name</label><input name="name" required value="${esc(b?.name||'')}" placeholder="e.g. PIB 10-Year"></div>
               <div class="fr">
-                <div class="fld"><label>Account</label><select name="accountId">${accOpts(b?.accountId)}</select></div>
-                <div class="fld"><label>Coupon Rate (%)</label><input name="couponRate" type="number" step="any" required value="${b?.couponRate||''}" placeholder="12.5"></div>
+                <div class="fld"><label>Denomination (Rs)</label><select name="denomination">${DENOMINATIONS.map(d=>`<option value="${d}"${d===(b?.denomination||7500)?' selected':''}>Rs ${d.toLocaleString()}</option>`).join('')}</select></div>
+                <div class="fld"><label>Quantity</label><input name="quantity" type="number" min="1" required value="${b?.quantity||1}" placeholder="1"></div>
               </div>
+              <div class="fld"><label>Account</label><select name="accountId">${accOpts(b?.accountId)}</select></div>
               <div class="fr">
-                <div class="fld"><label>Purchase Price</label><input name="purchasePrice" type="number" step="any" required value="${b?.purchasePrice||''}" placeholder="0"></div>
-                <div class="fld"><label>Face Value</label><input name="faceValue" type="number" step="any" required value="${b?.faceValue||''}" placeholder="0"></div>
+                <div class="fld"><label>Serial # (Start)</label><input name="serialStart" value="${esc(b?.serialStart||'')}" placeholder="e.g. 123456"></div>
+                <div class="fld"><label>Serial # (End)</label><input name="serialEnd" value="${esc(b?.serialEnd||'')}" placeholder="e.g. 123460"></div>
               </div>
-              <div class="fr">
-                <div class="fld"><label>Purchase Date</label><input name="purchaseDate" type="date" value="${b?.purchaseDate||''}"></div>
-                <div class="fld"><label>Maturity Date</label><input name="maturityDate" type="date" value="${b?.maturityDate||''}"></div>
-              </div>
+              <div class="fld"><label>Purchase Date</label><input name="purchaseDate" type="date" value="${b?.purchaseDate||''}"></div>
               <div class="fld"><label>Notes (optional)</label><textarea name="notes" rows="2">${esc(b?.notes||'')}</textarea></div>
+              ${ed?`<div style="border-top:1px solid var(--bd);padding-top:16px;margin-top:8px">
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px">
+                  <strong style="font-size:14px">&#127942; Prize Wins</strong>
+                  <button type="button" class="btn bp bsm" id="addPrizeBtn">+ Add Win</button>
+                </div>
+                <div id="prizeList">${plist.map((p,i)=>`
+                  <div class="fr" style="margin-bottom:8px;align-items:end">
+                    <div class="fld" style="margin-bottom:0"><label>Prize Tier</label><select name="prize_${i}"><option${p.prize==='1st Prize'?' selected':''}>1st Prize</option><option${p.prize==='2nd Prize'?' selected':''}>2nd Prize</option><option${p.prize==='3rd Prize'?' selected':''}>3rd Prize</option></select></div>
+                    <div class="fld" style="margin-bottom:0"><label>Amount Won</label><input name="prizeAmt_${i}" type="number" value="${p.amount||0}"></div>
+                    <button type="button" class="btn bd bsm removePrize" style="height:36px">&times;</button>
+                  </div>
+                `).join('')}</div>
+              </div>`:``}
               <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Bond'}</button></div>
             </form>`;
+          if(ed) setTimeout(()=>{
+            const addBtn=document.getElementById('addPrizeBtn');
+            const list=document.getElementById('prizeList');
+            if(addBtn&&list){
+              let pc=plist.length;
+              addBtn.addEventListener('click',()=>{
+                const d=document.createElement('div');d.className='fr';d.style.cssText='margin-bottom:8px;align-items:end';
+                d.innerHTML='<div class="fld" style="margin-bottom:0"><label>Prize Tier</label><select name="prize_'+pc+'"><option>1st Prize</option><option>2nd Prize</option><option selected>3rd Prize</option></select></div><div class="fld" style="margin-bottom:0"><label>Amount Won</label><input name="prizeAmt_'+pc+'" type="number" placeholder="0"></div><button type="button" class="btn bd bsm removePrize" style="height:36px">&times;</button>';
+                list.appendChild(d);pc++;
+              });
+              list.addEventListener('click',e=>{if(e.target.classList.contains('removePrize'))e.target.parentElement.remove();});
+            }
+          },0);
         }
       } else if(S.modal==='saving'){
         if(!S.accounts.length){
@@ -813,7 +829,9 @@
         }else if(type==='investment'){
           body={accountId:data.accountId,name:data.name,type:data.type,amountInvested:parseFloat(data.amountInvested)||0,currentValue:parseFloat(data.currentValue)||0,buyDate:data.buyDate||'',notes:data.notes||'',updatedAt:Date.now()};
         }else if(type==='bond'){
-          body={accountId:data.accountId,name:data.name,faceValue:parseFloat(data.faceValue)||0,purchasePrice:parseFloat(data.purchasePrice)||0,couponRate:parseFloat(data.couponRate)||0,purchaseDate:data.purchaseDate||'',maturityDate:data.maturityDate||'',notes:data.notes||''};
+          const prizesWon=[];
+          for(let k in data){if(k.startsWith('prize_')){const idx=k.split('_')[1];const amt=parseFloat(data['prizeAmt_'+idx])||0;if(amt>0)prizesWon.push({prize:data[k],amount:amt});}}
+          body={accountId:data.accountId,denomination:parseInt(data.denomination)||7500,quantity:parseInt(data.quantity)||1,serialStart:data.serialStart||'',serialEnd:data.serialEnd||'',purchaseDate:data.purchaseDate||'',notes:data.notes||'',prizesWon};
         }else if(type==='saving'){
           body={accountId:data.accountId,amount:parseFloat(data.amount)||0,month:parseInt(data.month),year:parseInt(data.year),notes:data.notes||'',date:Date.now()};
         }else if(type==='salary'){
