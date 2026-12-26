@@ -889,7 +889,11 @@
 
     render();
     loadAll();
-    setInterval(loadAll, 30000);
+    setInterval(()=>{
+      if(S.modal) return;
+      if(document.activeElement && (document.activeElement.tagName==='INPUT'||document.activeElement.tagName==='TEXTAREA'||document.activeElement.tagName==='SELECT')) return;
+      loadAll();
+    }, 30000);
   </script>
 </body>
 </html>
