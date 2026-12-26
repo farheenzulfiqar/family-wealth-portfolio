@@ -235,11 +235,13 @@
       if(t.includes('investment'))return'bdg-k';if(t.includes('broker'))return'bdg-k';
       if(t.includes('retire'))return'bdg-r';return'bdg-o';
     }
+    function accExisting(aid){ return S.accounts.find(a=>a.id===aid)?.existingBalance||0; }
     function accBal(aid){
+      const eb=accExisting(aid);
       const iv=S.investments.filter(i=>i.accountId===aid).reduce((s,i)=>s+(i.currentValue||0),0);
       const bv=S.bonds.filter(b=>b.accountId===aid).reduce((s,b)=>s+bondTotalCost(b),0);
       const sv=S.savings.filter(x=>x.accountId===aid).reduce((s,x)=>s+(x.amount||0),0);
-      return iv+bv+sv;
+      return eb+iv+bv+sv;
     }
     const DENOMINATIONS=[100,200,750,1500,7500,15000,25000,40000];
     function bondTotalCost(b){ return (b.denomination||0)*(b.quantity||1); }
@@ -366,6 +368,7 @@
     }
 
     function rOverview(){
+      const tExist=S.accounts.reduce((s,a)=>s+(a.existingBalance||0),0);
       const tInv=S.investments.reduce((s,i)=>s+(i.amountInvested||0),0);
       const tVal=S.investments.reduce((s,i)=>s+(i.currentValue||0),0);
       const iRet=tVal-tInv;
@@ -373,7 +376,7 @@
       const tBond=S.bonds.reduce((s,b)=>s+bondTotalCost(b),0);
       const tBondP=S.bonds.reduce((s,b)=>s+bondTotalPrizes(b),0);
       const tSav=S.savings.reduce((s,x)=>s+(x.amount||0),0);
-      const nw=tVal+tBond+tSav;
+      const nw=tExist+tVal+tBond+tSav;
       const tGain=iRet+tBondP;
       const now=new Date(), cm=now.getMonth()+1, cy=now.getFullYear();
       const mSal=S.salaries.filter(x=>x.month===cm&&x.year===cy).reduce((s,x)=>s+(x.amount||0),0);
@@ -384,7 +387,8 @@
       const balPct=nw>0?Math.min(100,100):0;
       const savPct=mSal>0?Math.min(savRate,100):(tSav>0?30:0);
       const invPct=mSal>0?Math.min(invRate,100):(tInv>0?30:0);
-      const totParts=tVal+tBond+tSav;
+      const totParts=tExist+tVal+tBond+tSav;
+      const pExist=totParts>0?(tExist/totParts*100):0;
       const pInv=totParts>0?(tVal/totParts*100):0;
       const pBond=totParts>0?(tBond/totParts*100):0;
       const pSav=totParts>0?(tSav/totParts*100):0;
@@ -412,11 +416,13 @@
             ${totParts>0?`
               <div style="margin-top:8px">
                 <div style="display:flex;border-radius:6px;overflow:hidden;height:24px;margin-bottom:16px">
+                  ${pExist>0?`<div style="width:${pExist}%;background:#8b5cf6;min-width:2px"></div>`:''}
                   ${pInv>0?`<div style="width:${pInv}%;background:#2ab5a0;min-width:2px"></div>`:''}
                   ${pBond>0?`<div style="width:${pBond}%;background:#f59e0b;min-width:2px"></div>`:''}
                   ${pSav>0?`<div style="width:${pSav}%;background:#3b82f6;min-width:2px"></div>`:''}
                 </div>
                 <div style="display:flex;flex-direction:column;gap:10px;font-size:13px">
+                  ${pExist>0?`<div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:#8b5cf6;flex-shrink:0"></span> Existing Balance <strong style="margin-left:auto">${pExist.toFixed(0)}%</strong></div>`:''}
                   <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:#2ab5a0;flex-shrink:0"></span> Investments <strong style="margin-left:auto">${pInv.toFixed(0)}%</strong></div>
                   <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:#f59e0b;flex-shrink:0"></span> Bonds <strong style="margin-left:auto">${pBond.toFixed(0)}%</strong></div>
                   <div style="display:flex;align-items:center;gap:8px"><span style="width:10px;height:10px;border-radius:3px;background:#3b82f6;flex-shrink:0"></span> Savings <strong style="margin-left:auto">${pSav.toFixed(0)}%</strong></div>
@@ -426,6 +432,11 @@
           </div>
         </div>
         <div class="cards" style="margin-top:20px">
+          ${tExist>0?`<div class="card" style="border-left:3px solid #8b5cf6">
+            <div class="st-l">Existing Balance</div>
+            <div class="st-v">${esc(fmt(tExist))}</div>
+            <div class="st-s" style="color:var(--tx3)">Pre-existing funds across ${S.accounts.filter(a=>(a.existingBalance||0)>0).length} account${S.accounts.filter(a=>(a.existingBalance||0)>0).length!==1?'s':''}</div>
+          </div>`:''}
           <div class="card">
             <div class="st-l">Investments</div>
             <div class="st-v">${esc(fmt(tVal))}</div>
@@ -495,6 +506,7 @@
                 <div class="ar-n">${esc(a.name)}</div>
                 <span class="bdg ${bdgCls(a.type)}">${esc(a.type)}</span>
                 <div style="font-size:12px;color:var(--tx3);margin-top:6px">${ni} investment${ni!==1?'s':''} &middot; ${nb} bond${nb!==1?'s':''} &middot; ${ns} saving${ns!==1?'s':''}</div>
+                ${(a.existingBalance||0)>0?`<div style="font-size:12px;color:#8b5cf6;margin-top:2px">Existing: ${esc(fmt(a.existingBalance))}</div>`:''}
                 ${a.notes?`<div style="font-size:12px;color:var(--tx3);margin-top:2px">${esc(a.notes)}</div>`:''}
               </div>
             </div>
@@ -704,6 +716,7 @@
           <form data-type="account">
             <div class="fld"><label>Account Name</label><input name="name" required value="${esc(a?.name||'')}" placeholder="e.g. HBL Savings"></div>
             <div class="fld"><label>Account Type</label><select name="type">${ATYPES.map(t=>`<option${t===(a?.type||ATYPES[0])?' selected':''}>${t}</option>`).join('')}</select></div>
+            <div class="fld"><label>Existing Balance</label><input name="existingBalance" type="number" step="any" value="${a?.existingBalance||''}" placeholder="Amount already in account"><p style="font-size:11px;color:var(--tx3);margin:4px 0 0">Money already in this account before tracking. Not counted as savings from salary.</p></div>
             <div class="fld"><label>Notes (optional)</label><textarea name="notes" rows="2" placeholder="Any notes about this account">${esc(a?.notes||'')}</textarea></div>
             <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Account'}</button></div>
           </form>`;
@@ -825,7 +838,7 @@
         let body={};
         if(type==='account'){
           const ex=id?S.accounts.find(a=>a.id===id):null;
-          body={name:data.name,type:data.type,notes:data.notes||'',createdAt:ex?.createdAt||Date.now()};
+          body={name:data.name,type:data.type,existingBalance:parseFloat(data.existingBalance)||0,notes:data.notes||'',createdAt:ex?.createdAt||Date.now()};
         }else if(type==='investment'){
           body={accountId:data.accountId,name:data.name,type:data.type,amountInvested:parseFloat(data.amountInvested)||0,currentValue:parseFloat(data.currentValue)||0,buyDate:data.buyDate||'',notes:data.notes||'',updatedAt:Date.now()};
         }else if(type==='bond'){
