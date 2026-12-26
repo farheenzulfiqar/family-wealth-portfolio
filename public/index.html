@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Family Wealth Portfolio</title>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,300..700&family=Newsreader:opsz,wght@6..72,300..700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --fd: 'Newsreader', Georgia, serif;
+      --fb: 'DM Sans', system-ui, sans-serif;
+      --bg: #ffffff; --bgs: #f8fafc; --card: #ffffff;
+      --tx: #0f172a; --tx2: #475569; --tx3: #94a3b8;
+      --bd: #e2e8f0; --bdf: #2563eb;
+      --ac: #1e40af; --act: #ffffff; --acl: #eff6ff;
+      --pos: #059669; --posb: #ecfdf5;
+      --neg: #dc2626; --negb: #fef2f2;
+      --hov: #f1f5f9; --r: 12px;
+      color-scheme: light;
+    }
+    @media(prefers-color-scheme:dark){:root{
+      --bg:#030712;--bgs:#0f172a;--card:#111827;
+      --tx:#f1f5f9;--tx2:#94a3b8;--tx3:#64748b;
+      --bd:#1e293b;--bdf:#60a5fa;
+      --ac:#3b82f6;--act:#ffffff;--acl:#172554;
+      --pos:#34d399;--posb:rgba(5,150,105,.15);
+      --neg:#f87171;--negb:rgba(220,38,38,.15);
+      --hov:#1e293b;color-scheme:dark;
+    }}
+
+    *,*::before,*::after{box-sizing:border-box;margin:0}
+    html,body{height:100%}
+    body{font:400 15px/1.5 var(--fb);color:var(--tx);background:var(--bg);-webkit-font-smoothing:antialiased}
+
+    header{position:sticky;top:0;z-index:50;background:var(--bg);border-bottom:1px solid var(--bd)}
+    .h-inner{max-width:1100px;margin:0 auto;padding:20px 24px 0;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    .h-inner h1{font:500 24px/1.2 var(--fd);letter-spacing:-.01em}
+    .h-acts{display:flex;align-items:center;gap:12px}
+    .cur-sel{padding:6px 10px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:500 13px var(--fb);cursor:pointer}
+
+    nav{max-width:1100px;margin:0 auto;padding:0 24px;display:flex;gap:0;overflow-x:auto;scrollbar-width:none}
+    nav::-webkit-scrollbar{display:none}
+    .tab{padding:12px 16px;background:none;border:none;border-bottom:2px solid transparent;color:var(--tx2);font:500 14px/1 var(--fb);cursor:pointer;white-space:nowrap;transition:color .15s}
+    .tab:hover{color:var(--tx)}
+    .tab.active{color:var(--ac);border-bottom-color:var(--ac)}
+
+    main{max-width:1100px;margin:0 auto;padding:24px}
+
+    .cards{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+    .card{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);padding:20px}
+
+    .st-l{font-size:12px;font-weight:600;color:var(--tx3);text-transform:uppercase;letter-spacing:.05em}
+    .st-v{font:600 28px/1.2 var(--fd);color:var(--tx);margin-top:6px;font-variant-numeric:tabular-nums}
+    .st-v.lg{font-size:36px}
+    .st-s{font-size:13px;margin-top:4px;font-variant-numeric:tabular-nums}
+    .up{color:var(--pos)}.down{color:var(--neg)}
+
+    .nw{background:var(--ac);color:var(--act);border:none;padding:28px}
+    .nw .st-l{color:rgba(255,255,255,.7)}
+    .nw .st-v{color:#fff;font-size:40px}
+    .nw .st-s{color:rgba(255,255,255,.8)}
+
+    .sh{display:flex;align-items:center;justify-content:space-between;margin:28px 0 14px;flex-wrap:wrap;gap:10px}
+    .sh:first-child{margin-top:0}
+    .sh-t{font:500 18px/1.3 var(--fd)}
+
+    .tw{background:var(--card);border:1px solid var(--bd);border-radius:var(--r);overflow-x:auto}
+    table{width:100%;border-collapse:collapse;min-width:500px}
+    th{text-align:left;padding:10px 16px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--tx3);border-bottom:1px solid var(--bd)}
+    td{padding:12px 16px;font-size:14px;border-bottom:1px solid var(--bd);font-variant-numeric:tabular-nums}
+    tr:last-child td{border-bottom:none}
+    tbody tr:hover{background:var(--hov)}
+    .tr{text-align:right}
+
+    .btn{display:inline-flex;align-items:center;gap:6px;padding:9px 16px;border:none;border-radius:8px;font:500 13px/1 var(--fb);cursor:pointer;transition:filter .15s,background .15s}
+    .bp{background:var(--ac);color:var(--act)}.bp:hover{filter:brightness(1.15)}
+    .bs{background:transparent;color:var(--tx);border:1px solid var(--bd)}.bs:hover{background:var(--hov)}
+    .bd{background:var(--neg);color:#fff}.bd:hover{filter:brightness(1.1)}
+    .bsm{padding:5px 10px;font-size:12px}
+    .bg{background:none;border:none;color:var(--tx3);padding:6px;border-radius:6px;cursor:pointer;font-size:14px}
+    .bg:hover{background:var(--hov);color:var(--tx)}
+
+    .ov{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+    .mdl{background:var(--card);border-radius:var(--r);width:100%;max-width:480px;max-height:85vh;overflow-y:auto;padding:24px;border:1px solid var(--bd)}
+    .mdl h2{font:500 20px/1.3 var(--fd);margin-bottom:20px}
+    .fld{margin-bottom:16px}
+    .fld label{display:block;font-size:13px;font-weight:500;color:var(--tx2);margin-bottom:5px}
+    .fld input,.fld select,.fld textarea{width:100%;padding:9px 12px;border:1px solid var(--bd);border-radius:8px;background:var(--bg);color:var(--tx);font:inherit;font-size:14px}
+    .fld input:focus,.fld select:focus,.fld textarea:focus{outline:none;border-color:var(--bdf);box-shadow:0 0 0 3px rgba(37,99,235,.12)}
+    .fr{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .fa{display:flex;gap:10px;justify-content:flex-end;margin-top:24px}
+
+    .bdg{display:inline-block;padding:2px 8px;border-radius:6px;font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+    .bdg-b{background:#dbeafe;color:#1e40af}
+    .bdg-s{background:#d1fae5;color:#065f46}
+    .bdg-k{background:#ede9fe;color:#5b21b6}
+    .bdg-r{background:#fef3c7;color:#92400e}
+    .bdg-o{background:var(--bgs);color:var(--tx2)}
+    @media(prefers-color-scheme:dark){
+      .bdg-b{background:#1e3a5f;color:#93c5fd}
+      .bdg-s{background:#064e3b;color:#6ee7b7}
+      .bdg-k{background:#2e1065;color:#c4b5fd}
+      .bdg-r{background:#451a03;color:#fcd34d}
+    }
+
+    .empty{text-align:center;padding:48px 24px;color:var(--tx2)}
+    .empty p{font-size:14px;margin-top:6px}
+    .loading{text-align:center;padding:80px 24px;color:var(--tx3);font-size:14px}
+
+    .toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:10px 20px;border-radius:8px;font-size:13px;font-weight:500;background:var(--tx);color:var(--bg);z-index:200;opacity:0;transition:opacity .3s;pointer-events:none}
+    .toast.show{opacity:1}
+
+    .al{display:grid;gap:10px}
+    .ar{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;background:var(--card);border:1px solid var(--bd);border-radius:10px;gap:12px}
+    .ar-n{font-weight:500;font-size:14px}
+    .ar-b{font:600 16px/1 var(--fd);font-variant-numeric:tabular-nums}
+    .confirm-msg{text-align:center;padding:8px 0 4px;font-size:14px;line-height:1.5}
+
+    @media(max-width:600px){
+      .h-inner h1{font-size:20px}
+      .st-v{font-size:24px}.st-v.lg{font-size:28px}
+      .nw .st-v{font-size:28px}
+      main{padding:16px}
+      .cards{grid-template-columns:1fr}
+      .fr{grid-template-columns:1fr}
+      table{min-width:400px}
+      .nw{padding:20px}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="h-inner">
+      <h1>Family Wealth Portfolio</h1>
+      <div class="h-acts">
+        <select class="cur-sel" id="cur">
+          <option value="PKR">PKR (Rs)</option>
+          <option value="USD">USD ($)</option>
+          <option value="EUR">EUR</option>
+          <option value="GBP">GBP</option>
+          <option value="INR">INR</option>
+          <option value="AED">AED</option>
+          <option value="SAR">SAR</option>
+        </select>
+      </div>
+    </div>
+    <nav>
+      <button class="tab active" data-tab="overview">Overview</button>
+      <button class="tab" data-tab="accounts">Accounts</button>
+      <button class="tab" data-tab="investments">Investments</button>
+      <button class="tab" data-tab="bonds">Bonds</button>
+      <button class="tab" data-tab="savings">Savings</button>
+    </nav>
+  </header>
+  <main id="app"></main>
+  <div id="mr"></div>
+  <div id="toast" class="toast"></div>
+
+  <script>
+    const esc = s => { const d = document.createElement('div'); d.textContent = s ?? ''; return d.innerHTML; };
+    const syms = { PKR:'Rs ', USD:'$', EUR:'\u20ac', GBP:'\u00a3', INR:'\u20b9', AED:'AED ', SAR:'SAR ' };
+    const fmt = n => {
+      if (n == null || isNaN(n)) return (syms[S.currency]||S.currency+' ') + '0';
+      const s = n < 0 ? '-' : '';
+      return s + (syms[S.currency]||S.currency+' ') + Math.abs(n).toLocaleString('en',{maximumFractionDigits:0});
+    };
+    const fmtP = n => (n>=0?'+':'') + n.toFixed(1) + '%';
+    const fmtD = d => d ? new Date(d).toLocaleDateString('en',{day:'numeric',month:'short',year:'numeric'}) : '\u2014';
+    const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    const ATYPES = ['Current Account','Savings Account','Investment Account','Brokerage','Retirement','Other'];
+    const ITYPES = ['Stocks','Mutual Funds','ETF','Real Estate','Crypto','Other'];
+    const COL = { account:'accounts', investment:'investments', bond:'bonds', saving:'savings' };
+
+    const S = { tab:'overview', currency:'PKR', accounts:[], investments:[], bonds:[], savings:[], loading:true, modal:null, editId:null, _delCol:null, _delId:null };
+    const $a = document.getElementById('app');
+    const $m = document.getElementById('mr');
+    const $t = document.getElementById('toast');
+    const $c = document.getElementById('cur');
+
+    let ttm;
+    function toast(msg){ $t.textContent=msg; $t.classList.add('show'); clearTimeout(ttm); ttm=setTimeout(()=>$t.classList.remove('show'),2500); }
+
+    function bdgCls(type){
+      const t=(type||'').toLowerCase();
+      if(t.includes('current'))return'bdg-b';if(t.includes('saving'))return'bdg-s';
+      if(t.includes('investment'))return'bdg-k';if(t.includes('broker'))return'bdg-k';
+      if(t.includes('retire'))return'bdg-r';return'bdg-o';
+    }
+    function accBal(aid){
+      const iv=S.investments.filter(i=>i.accountId===aid).reduce((s,i)=>s+(i.currentValue||0),0);
+      const bv=S.bonds.filter(b=>b.accountId===aid).reduce((s,b)=>s+(b.purchasePrice||0),0);
+      const sv=S.savings.filter(x=>x.accountId===aid).reduce((s,x)=>s+(x.amount||0),0);
+      return iv+bv+sv;
+    }
+    function bondProfit(b){
+      if(!b.purchaseDate)return 0;
+      const now=Date.now(), pd=new Date(b.purchaseDate).getTime();
+      const md=b.maturityDate?new Date(b.maturityDate).getTime():now;
+      const held=Math.min(now,md)-pd;
+      const years=Math.max(0,held/(365.25*864e5));
+      const coupon=(b.faceValue||0)*(b.couponRate||0)/100*years;
+      const matured=b.maturityDate&&now>=md;
+      const capGain=matured?((b.faceValue||0)-(b.purchasePrice||0)):0;
+      return coupon+capGain;
+    }
+    function bondStatus(b){
+      if(!b.maturityDate)return'Active';
+      return Date.now()>=new Date(b.maturityDate).getTime()?'Matured':'Active';
+    }
+    function accName(aid){ return S.accounts.find(a=>a.id===aid)?.name||'\u2014'; }
+    function accOpts(sel){
+      return S.accounts.map(a=>`<option value="${esc(a.id)}"${a.id===sel?' selected':''}>${esc(a.name)}</option>`).join('');
+    }
+
+    async function loadAll(){
+      try{
+        const [cfg,acc,inv,bnd,sav] = await Promise.all([
+          fetch('/api/config').then(r=>r.json()),
+          fetch('/api/accounts').then(r=>r.json()),
+          fetch('/api/investments').then(r=>r.json()),
+          fetch('/api/bonds').then(r=>r.json()),
+          fetch('/api/savings').then(r=>r.json())
+        ]);
+        S.currency=cfg.currency||'PKR'; $c.value=S.currency;
+        S.accounts=acc.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
+        S.investments=inv; S.bonds=bnd; S.savings=sav;
+      }catch(e){ toast('Could not reach server'); }
+      S.loading=false; render();
+    }
+
+    function syncTabs(){
+      document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active',t.dataset.tab===S.tab));
+    }
+    function render(){
+      syncTabs();
+      if(S.loading){$a.innerHTML='<div class="loading">Loading portfolio\u2026</div>';return;}
+      const r={overview:rOverview,accounts:rAccounts,investments:rInvestments,bonds:rBonds,savings:rSavings};
+      $a.innerHTML=(r[S.tab]||rOverview)();
+      rModal();
+    }
+
+    function rOverview(){
+      const tInv=S.investments.reduce((s,i)=>s+(i.amountInvested||0),0);
+      const tVal=S.investments.reduce((s,i)=>s+(i.currentValue||0),0);
+      const iRet=tVal-tInv;
+      const iPct=tInv>0?(iRet/tInv*100):0;
+      const tBond=S.bonds.reduce((s,b)=>s+(b.purchasePrice||0),0);
+      const tBondP=S.bonds.reduce((s,b)=>s+bondProfit(b),0);
+      const tSav=S.savings.reduce((s,x)=>s+(x.amount||0),0);
+      const nw=tVal+tBond+tSav;
+      const tGain=iRet+tBondP;
+      return `
+        <div class="nw card">
+          <div class="st-l">Net Worth</div>
+          <div class="st-v lg">${esc(fmt(nw))}</div>
+          <div class="st-s">${tGain>=0?'\u2191':'\u2193'} ${esc(fmt(Math.abs(tGain)))} total gains</div>
+        </div>
+        <div class="cards" style="margin-top:16px">
+          <div class="card">
+            <div class="st-l">Investments</div>
+            <div class="st-v">${esc(fmt(tVal))}</div>
+            <div class="st-s ${iRet>=0?'up':'down'}">${iRet>=0?'\u2191':'\u2193'} ${esc(fmt(Math.abs(iRet)))} (${esc(fmtP(iPct))})</div>
+          </div>
+          <div class="card">
+            <div class="st-l">Bonds</div>
+            <div class="st-v">${esc(fmt(tBond))}</div>
+            <div class="st-s ${tBondP>=0?'up':'down'}">Profit: ${esc(fmt(tBondP))}</div>
+          </div>
+          <div class="card">
+            <div class="st-l">Savings</div>
+            <div class="st-v">${esc(fmt(tSav))}</div>
+            <div class="st-s">${S.savings.length} deposit${S.savings.length!==1?'s':''}</div>
+          </div>
+        </div>
+        ${S.accounts.length?`
+          <div class="sh"><div class="sh-t">Accounts</div></div>
+          <div class="al">${S.accounts.map(a=>{
+            const bal=accBal(a.id);
+            return`<div class="ar"><div><div class="ar-n">${esc(a.name)}</div><span class="bdg ${bdgCls(a.type)}">${esc(a.type)}</span></div><div class="ar-b">${esc(fmt(bal))}</div></div>`;
+          }).join('')}</div>
+        `:`
+          <div class="empty" style="margin-top:40px">
+            <p><strong>No accounts yet</strong></p>
+            <p>Add your first account to start tracking your wealth</p>
+            <button class="btn bp" style="margin-top:14px" data-action="open" data-modal="account">+ Add Account</button>
+          </div>
+        `}`;
+    }
+
+    function rAccounts(){
+      return `
+        <div class="sh" style="margin-top:0"><div class="sh-t">Accounts</div><button class="btn bp bsm" data-action="open" data-modal="account">+ Add Account</button></div>
+        ${S.accounts.length?`<div class="al">${S.accounts.map(a=>{
+          const bal=accBal(a.id);
+          const ni=S.investments.filter(i=>i.accountId===a.id).length;
+          const nb=S.bonds.filter(b=>b.accountId===a.id).length;
+          const ns=S.savings.filter(x=>x.accountId===a.id).length;
+          return`<div class="ar" style="flex-wrap:wrap">
+            <div style="flex:1;min-width:140px">
+              <div class="ar-n">${esc(a.name)}</div>
+              <span class="bdg ${bdgCls(a.type)}">${esc(a.type)}</span>
+              <div style="font-size:12px;color:var(--tx3);margin-top:6px">${ni} investment${ni!==1?'s':''} \u00b7 ${nb} bond${nb!==1?'s':''} \u00b7 ${ns} saving${ns!==1?'s':''}</div>
+              ${a.notes?`<div style="font-size:12px;color:var(--tx3);margin-top:2px">${esc(a.notes)}</div>`:''}
+            </div>
+            <div style="text-align:right">
+              <div class="ar-b">${esc(fmt(bal))}</div>
+              <div style="margin-top:6px;display:flex;gap:4px;justify-content:flex-end">
+                <button class="btn bg bsm" data-action="edit" data-col="accounts" data-id="${esc(a.id)}" title="Edit">&#9998;</button>
+                <button class="btn bg bsm" data-action="del" data-col="accounts" data-id="${esc(a.id)}" title="Delete">&times;</button>
+              </div>
+            </div>
+          </div>`;
+        }).join('')}</div>`:`
+          <div class="empty"><p><strong>No accounts yet</strong></p><p>Create accounts to organize your investments, bonds, and savings</p><button class="btn bp" style="margin-top:14px" data-action="open" data-modal="account">+ Add Account</button></div>
+        `}`;
+    }
+
+    function rInvestments(){
+      const tInv=S.investments.reduce((s,i)=>s+(i.amountInvested||0),0);
+      const tVal=S.investments.reduce((s,i)=>s+(i.currentValue||0),0);
+      const iRet=tVal-tInv;
+      return `
+        <div class="cards" style="margin-bottom:20px">
+          <div class="card"><div class="st-l">Total Invested</div><div class="st-v">${esc(fmt(tInv))}</div></div>
+          <div class="card"><div class="st-l">Current Value</div><div class="st-v">${esc(fmt(tVal))}</div></div>
+          <div class="card"><div class="st-l">Total Return</div><div class="st-v ${iRet>=0?'up':'down'}">${esc(fmt(iRet))}</div></div>
+        </div>
+        <div class="sh" style="margin-top:0"><div class="sh-t">Investments</div><button class="btn bp bsm" data-action="open" data-modal="investment">+ Add Investment</button></div>
+        ${S.investments.length?`<div class="tw"><table>
+          <thead><tr><th>Name</th><th>Account</th><th>Type</th><th class="tr">Invested</th><th class="tr">Current</th><th class="tr">Return</th><th></th></tr></thead>
+          <tbody>${S.investments.map(i=>{
+            const ret=(i.currentValue||0)-(i.amountInvested||0);
+            const pct=i.amountInvested>0?(ret/i.amountInvested*100):0;
+            return`<tr>
+              <td><strong>${esc(i.name)}</strong><br><span style="font-size:12px;color:var(--tx3)">${esc(fmtD(i.buyDate))}</span></td>
+              <td>${esc(accName(i.accountId))}</td>
+              <td><span class="bdg bdg-o">${esc(i.type||'')}</span></td>
+              <td class="tr">${esc(fmt(i.amountInvested))}</td>
+              <td class="tr">${esc(fmt(i.currentValue))}</td>
+              <td class="tr ${ret>=0?'up':'down'}"><strong>${esc(fmt(ret))}</strong><br><span style="font-size:12px">${esc(fmtP(pct))}</span></td>
+              <td class="tr"><button class="btn bg bsm" data-action="edit" data-col="investments" data-id="${esc(i.id)}">&#9998;</button><button class="btn bg bsm" data-action="del" data-col="investments" data-id="${esc(i.id)}">&times;</button></td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>`:`
+          <div class="empty"><p><strong>No investments tracked yet</strong></p><p>${S.accounts.length?'Add your first investment to track returns':'Add an account first, then track investments'}</p>${S.accounts.length?`<button class="btn bp" style="margin-top:14px" data-action="open" data-modal="investment">+ Add Investment</button>`:''}</div>
+        `}`;
+    }
+
+    function rBonds(){
+      const tBond=S.bonds.reduce((s,b)=>s+(b.purchasePrice||0),0);
+      const tFace=S.bonds.reduce((s,b)=>s+(b.faceValue||0),0);
+      const tBondP=S.bonds.reduce((s,b)=>s+bondProfit(b),0);
+      const tAnnual=S.bonds.reduce((s,b)=>s+((b.faceValue||0)*(b.couponRate||0)/100),0);
+      return `
+        <div class="cards" style="margin-bottom:20px">
+          <div class="card"><div class="st-l">Total Invested</div><div class="st-v">${esc(fmt(tBond))}</div></div>
+          <div class="card"><div class="st-l">Face Value</div><div class="st-v">${esc(fmt(tFace))}</div></div>
+          <div class="card"><div class="st-l">Est. Annual Income</div><div class="st-v up">${esc(fmt(tAnnual))}</div></div>
+          <div class="card"><div class="st-l">Total Profit</div><div class="st-v ${tBondP>=0?'up':'down'}">${esc(fmt(tBondP))}</div></div>
+        </div>
+        <div class="sh" style="margin-top:0"><div class="sh-t">Bonds</div><button class="btn bp bsm" data-action="open" data-modal="bond">+ Add Bond</button></div>
+        ${S.bonds.length?`<div class="tw"><table>
+          <thead><tr><th>Name</th><th>Account</th><th class="tr">Purchase</th><th class="tr">Face Value</th><th class="tr">Coupon</th><th>Maturity</th><th class="tr">Profit</th><th></th></tr></thead>
+          <tbody>${S.bonds.map(b=>{
+            const p=bondProfit(b);
+            const st=bondStatus(b);
+            return`<tr>
+              <td><strong>${esc(b.name)}</strong><br><span style="font-size:12px;color:var(--tx3)">${esc(fmtD(b.purchaseDate))}</span></td>
+              <td>${esc(accName(b.accountId))}</td>
+              <td class="tr">${esc(fmt(b.purchasePrice))}</td>
+              <td class="tr">${esc(fmt(b.faceValue))}</td>
+              <td class="tr">${esc((b.couponRate||0).toFixed(1))}%</td>
+              <td>${esc(fmtD(b.maturityDate))}<br><span class="bdg ${st==='Matured'?'bdg-s':'bdg-o'}">${st}</span></td>
+              <td class="tr ${p>=0?'up':'down'}"><strong>${esc(fmt(p))}</strong></td>
+              <td class="tr"><button class="btn bg bsm" data-action="edit" data-col="bonds" data-id="${esc(b.id)}">&#9998;</button><button class="btn bg bsm" data-action="del" data-col="bonds" data-id="${esc(b.id)}">&times;</button></td>
+            </tr>`;
+          }).join('')}</tbody>
+        </table></div>`:`
+          <div class="empty"><p><strong>No bonds tracked yet</strong></p><p>${S.accounts.length?'Add your first bond to track coupon income and maturity':'Add an account first, then track bonds'}</p>${S.accounts.length?`<button class="btn bp" style="margin-top:14px" data-action="open" data-modal="bond">+ Add Bond</button>`:''}</div>
+        `}`;
+    }
+
+    function rSavings(){
+      const tSav=S.savings.reduce((s,x)=>s+(x.amount||0),0);
+      const now=new Date();
+      const cm=now.getMonth()+1,cy=now.getFullYear();
+      const thisMonth=S.savings.filter(x=>x.month===cm&&x.year===cy).reduce((s,x)=>s+(x.amount||0),0);
+      const thisYear=S.savings.filter(x=>x.year===cy).reduce((s,x)=>s+(x.amount||0),0);
+      return `
+        <div class="cards" style="margin-bottom:20px">
+          <div class="card"><div class="st-l">Total Savings</div><div class="st-v">${esc(fmt(tSav))}</div></div>
+          <div class="card"><div class="st-l">This Month</div><div class="st-v">${esc(fmt(thisMonth))}</div></div>
+          <div class="card"><div class="st-l">This Year</div><div class="st-v">${esc(fmt(thisYear))}</div></div>
+        </div>
+        <div class="sh" style="margin-top:0"><div class="sh-t">Savings Log</div><button class="btn bp bsm" data-action="open" data-modal="saving">+ Add Savings</button></div>
+        ${S.savings.length?`<div class="tw"><table>
+          <thead><tr><th>Month</th><th>Account</th><th class="tr">Amount</th><th>Notes</th><th></th></tr></thead>
+          <tbody>${S.savings.slice().sort((a,b)=>(b.year-a.year)||(b.month-a.month)).map(x=>`<tr>
+              <td><strong>${esc(MO[(x.month||1)-1])} ${x.year}</strong></td>
+              <td>${esc(accName(x.accountId))}</td>
+              <td class="tr"><strong>${esc(fmt(x.amount))}</strong></td>
+              <td style="color:var(--tx2);font-size:13px">${esc(x.notes||'')}</td>
+              <td class="tr"><button class="btn bg bsm" data-action="edit" data-col="savings" data-id="${esc(x.id)}">&#9998;</button><button class="btn bg bsm" data-action="del" data-col="savings" data-id="${esc(x.id)}">&times;</button></td>
+            </tr>`).join('')}</tbody>
+        </table></div>`:`
+          <div class="empty"><p><strong>No savings recorded yet</strong></p><p>${S.accounts.length?'Log your monthly savings to track your progress':'Add an account first, then log savings'}</p>${S.accounts.length?`<button class="btn bp" style="margin-top:14px" data-action="open" data-modal="saving">+ Add Savings</button>`:''}</div>
+        `}`;
+    }
+
+    function rModal(){
+      if(!S.modal){$m.innerHTML='';return;}
+      if(S.modal==='confirm-delete'){
+        $m.innerHTML=`<div class="ov"><div class="mdl"><h2>Confirm Delete</h2><p class="confirm-msg">Are you sure you want to delete this? This cannot be undone.</p><div class="fa"><button class="btn bs" data-action="close">Cancel</button><button class="btn bd" data-action="confirm-del">Delete</button></div></div></div>`;
+        return;
+      }
+      const ed=S.editId;
+      let html='';
+      if(S.modal==='account'){
+        const a=ed?S.accounts.find(x=>x.id===ed):{};
+        html=`<h2>${ed?'Edit':'Add'} Account</h2>
+          <form data-type="account">
+            <div class="fld"><label>Account Name</label><input name="name" required value="${esc(a?.name||'')}" placeholder="e.g. HBL Savings"></div>
+            <div class="fld"><label>Account Type</label><select name="type">${ATYPES.map(t=>`<option${t===(a?.type||ATYPES[0])?' selected':''}>${t}</option>`).join('')}</select></div>
+            <div class="fld"><label>Notes (optional)</label><textarea name="notes" rows="2" placeholder="Any notes about this account">${esc(a?.notes||'')}</textarea></div>
+            <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Account'}</button></div>
+          </form>`;
+      } else if(S.modal==='investment'){
+        if(!S.accounts.length){
+          html=`<h2>Add Investment</h2><p style="text-align:center;padding:16px 0">Please add an account first before adding investments.</p><div class="fa"><button class="btn bs" data-action="close">Cancel</button><button class="btn bp" data-action="open" data-modal="account">Add Account</button></div>`;
+        } else {
+          const i=ed?S.investments.find(x=>x.id===ed):{};
+          html=`<h2>${ed?'Edit':'Add'} Investment</h2>
+            <form data-type="investment">
+              <div class="fld"><label>Investment Name</label><input name="name" required value="${esc(i?.name||'')}" placeholder="e.g. PSX Stocks"></div>
+              <div class="fr">
+                <div class="fld"><label>Account</label><select name="accountId">${accOpts(i?.accountId)}</select></div>
+                <div class="fld"><label>Type</label><select name="type">${ITYPES.map(t=>`<option${t===(i?.type||ITYPES[0])?' selected':''}>${t}</option>`).join('')}</select></div>
+              </div>
+              <div class="fr">
+                <div class="fld"><label>Amount Invested</label><input name="amountInvested" type="number" step="any" required value="${i?.amountInvested||''}" placeholder="0"></div>
+                <div class="fld"><label>Current Value</label><input name="currentValue" type="number" step="any" required value="${i?.currentValue||''}" placeholder="0"></div>
+              </div>
+              <div class="fld"><label>Purchase Date</label><input name="buyDate" type="date" value="${i?.buyDate||''}"></div>
+              <div class="fld"><label>Notes (optional)</label><textarea name="notes" rows="2">${esc(i?.notes||'')}</textarea></div>
+              <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Investment'}</button></div>
+            </form>`;
+        }
+      } else if(S.modal==='bond'){
+        if(!S.accounts.length){
+          html=`<h2>Add Bond</h2><p style="text-align:center;padding:16px 0">Please add an account first.</p><div class="fa"><button class="btn bs" data-action="close">Cancel</button><button class="btn bp" data-action="open" data-modal="account">Add Account</button></div>`;
+        } else {
+          const b=ed?S.bonds.find(x=>x.id===ed):{};
+          html=`<h2>${ed?'Edit':'Add'} Bond</h2>
+            <form data-type="bond">
+              <div class="fld"><label>Bond Name</label><input name="name" required value="${esc(b?.name||'')}" placeholder="e.g. PIB 10-Year"></div>
+              <div class="fr">
+                <div class="fld"><label>Account</label><select name="accountId">${accOpts(b?.accountId)}</select></div>
+                <div class="fld"><label>Coupon Rate (%)</label><input name="couponRate" type="number" step="any" required value="${b?.couponRate||''}" placeholder="12.5"></div>
+              </div>
+              <div class="fr">
+                <div class="fld"><label>Purchase Price</label><input name="purchasePrice" type="number" step="any" required value="${b?.purchasePrice||''}" placeholder="0"></div>
+                <div class="fld"><label>Face Value</label><input name="faceValue" type="number" step="any" required value="${b?.faceValue||''}" placeholder="0"></div>
+              </div>
+              <div class="fr">
+                <div class="fld"><label>Purchase Date</label><input name="purchaseDate" type="date" value="${b?.purchaseDate||''}"></div>
+                <div class="fld"><label>Maturity Date</label><input name="maturityDate" type="date" value="${b?.maturityDate||''}"></div>
+              </div>
+              <div class="fld"><label>Notes (optional)</label><textarea name="notes" rows="2">${esc(b?.notes||'')}</textarea></div>
+              <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Bond'}</button></div>
+            </form>`;
+        }
+      } else if(S.modal==='saving'){
+        if(!S.accounts.length){
+          html=`<h2>Add Savings</h2><p style="text-align:center;padding:16px 0">Please add an account first.</p><div class="fa"><button class="btn bs" data-action="close">Cancel</button><button class="btn bp" data-action="open" data-modal="account">Add Account</button></div>`;
+        } else {
+          const x=ed?S.savings.find(z=>z.id===ed):{};
+          const now=new Date();
+          const dm=x?.month||(now.getMonth()+1), dy=x?.year||now.getFullYear();
+          html=`<h2>${ed?'Edit':'Add'} Savings Entry</h2>
+            <form data-type="saving">
+              <div class="fld"><label>Account</label><select name="accountId">${accOpts(x?.accountId)}</select></div>
+              <div class="fld"><label>Amount</label><input name="amount" type="number" step="any" required value="${x?.amount||''}" placeholder="0"></div>
+              <div class="fr">
+                <div class="fld"><label>Month</label><select name="month">${MO.map((m,i)=>`<option value="${i+1}"${(i+1)===dm?' selected':''}>${m}</option>`).join('')}</select></div>
+                <div class="fld"><label>Year</label><input name="year" type="number" required value="${dy}" min="2000" max="2100"></div>
+              </div>
+              <div class="fld"><label>Notes (optional)</label><textarea name="notes" rows="2">${esc(x?.notes||'')}</textarea></div>
+              <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Entry'}</button></div>
+            </form>`;
+        }
+      }
+      $m.innerHTML=html?`<div class="ov"><div class="mdl">${html}</div></div>`:'';
+    }
+
+    function closeModal(){ S.modal=null; S.editId=null; S._delCol=null; S._delId=null; rModal(); }
+
+    let saving=false;
+    async function saveItem(type, data){
+      if(saving)return; saving=true;
+      try{
+        const id=S.editId;
+        const col=COL[type];
+        let body={};
+        if(type==='account'){
+          const ex=id?S.accounts.find(a=>a.id===id):null;
+          body={name:data.name,type:data.type,notes:data.notes||'',createdAt:ex?.createdAt||Date.now()};
+        }else if(type==='investment'){
+          body={accountId:data.accountId,name:data.name,type:data.type,amountInvested:parseFloat(data.amountInvested)||0,currentValue:parseFloat(data.currentValue)||0,buyDate:data.buyDate||'',notes:data.notes||'',updatedAt:Date.now()};
+        }else if(type==='bond'){
+          body={accountId:data.accountId,name:data.name,faceValue:parseFloat(data.faceValue)||0,purchasePrice:parseFloat(data.purchasePrice)||0,couponRate:parseFloat(data.couponRate)||0,purchaseDate:data.purchaseDate||'',maturityDate:data.maturityDate||'',notes:data.notes||''};
+        }else if(type==='saving'){
+          body={accountId:data.accountId,amount:parseFloat(data.amount)||0,month:parseInt(data.month),year:parseInt(data.year),notes:data.notes||'',date:Date.now()};
+        }
+        await fetch('/api/'+col+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+        closeModal(); toast(id?'Updated':'Added'); await loadAll();
+      }catch(e){ toast('Error saving. Try again.'); }
+      saving=false;
+    }
+
+    async function deleteItem(){
+      if(!S._delCol||!S._delId)return;
+      try{
+        await fetch('/api/'+S._delCol+'/'+S._delId,{method:'DELETE'});
+        toast('Deleted');
+      }catch(e){ toast('Error deleting.'); }
+      closeModal(); await loadAll();
+    }
+
+    document.addEventListener('click', e=>{
+      const btn=e.target.closest('[data-action]');
+      if(!btn)return;
+      const act=btn.dataset.action;
+      if(btn.classList.contains('tab')){S.tab=btn.dataset.tab;render();return;}
+      if(act==='open'){S.modal=btn.dataset.modal;S.editId=null;rModal();return;}
+      if(act==='edit'){
+        const col=btn.dataset.col,id=btn.dataset.id;
+        const map={accounts:'account',investments:'investment',bonds:'bond',savings:'saving'};
+        S.modal=map[col];S.editId=id;rModal();return;
+      }
+      if(act==='del'){S._delCol=btn.dataset.col;S._delId=btn.dataset.id;S.modal='confirm-delete';rModal();return;}
+      if(act==='close'){closeModal();return;}
+      if(act==='confirm-del'){deleteItem();return;}
+    });
+    $m.addEventListener('click', e=>{if(e.target.classList.contains('ov'))closeModal();});
+    $m.addEventListener('submit', e=>{
+      e.preventDefault();
+      const form=e.target;
+      if(!form.checkValidity())return;
+      saveItem(form.dataset.type, Object.fromEntries(new FormData(form)));
+    });
+    $c.addEventListener('change', async()=>{
+      S.currency=$c.value;
+      try{await fetch('/api/config',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({currency:S.currency})});}catch(e){}
+      render();
+    });
+    document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{S.tab=t.dataset.tab;render();}));
+
+    render();
+    loadAll();
+    setInterval(loadAll, 30000);
+  </script>
+</body>
+</html>

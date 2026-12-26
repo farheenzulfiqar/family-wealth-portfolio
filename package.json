@@ -1,0 +1,13 @@
+{
+  "name": "family-wealth-portfolio",
+  "version": "1.0.0",
+  "description": "Family wealth portfolio tracker — investments, bonds, savings across multiple accounts",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "4.21.2",
+    "pg": "8.13.1"
+  }
+}

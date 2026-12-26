@@ -1,0 +1,19 @@
+databases:
+  - name: portfolio-db
+    plan: free
+    databaseName: portfolio
+
+services:
+  - type: web
+    plan: free
+    name: family-wealth-portfolio
+    runtime: node
+    buildCommand: npm install
+    startCommand: node server.js
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: portfolio-db
+          property: connectionString
+      - key: NODE_ENV
+        value: production
