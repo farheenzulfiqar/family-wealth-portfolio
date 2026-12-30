@@ -187,6 +187,7 @@
       <button class="tab" data-tab="bonds">Prize Bonds</button>
       <button class="tab" data-tab="savings">Savings</button>
       <button class="tab" data-tab="salary">Salary</button>
+      <button class="tab" data-tab="budget">Budget</button>
       <button class="tab" data-tab="import">Import</button>
     </nav>
   </header>
@@ -208,7 +209,7 @@
     const MO = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
     const ATYPES = ['Current Account','Savings Account','Investment Account','Brokerage','Retirement','Other'];
     const ITYPES = ['Stocks','Mutual Funds','ETF','Real Estate','Crypto','Other'];
-    const COL = { account:'accounts', investment:'investments', bond:'bonds', saving:'savings', salary:'salaries' };
+    const COL = { account:'accounts', investment:'investments', bond:'bonds', saving:'savings', salary:'salaries', budget:'budget' };
     const ICONS = { 'current':'&#9879;', 'saving':'&#9733;', 'investment':'&#9650;', 'broker':'&#9670;', 'retire':'&#9728;' };
 
     function accIcon(type){
@@ -221,7 +222,8 @@
       return{cls:'ar-icon-o',ic:'&#128179;'};
     }
 
-    const S = { tab:'overview', currency:'PKR', accounts:[], investments:[], bonds:[], savings:[], salaries:[], sheetUrl:'', loading:true, modal:null, editId:null, _delCol:null, _delId:null };
+    const BCATS=['Income','Fixed Expenses','Variable Expenses','Savings','Debts'];
+    const S = { tab:'overview', currency:'PKR', accounts:[], investments:[], bonds:[], savings:[], salaries:[], budget:[], sheetUrl:'', loading:true, modal:null, editId:null, _delCol:null, _delId:null, budgetMonth:new Date().getMonth()+1, budgetYear:new Date().getFullYear() };
     const $a = document.getElementById('app');
     const $m = document.getElementById('mr');
     const $t = document.getElementById('toast');
@@ -259,18 +261,19 @@
 
     async function loadAll(){
       try{
-        const [cfg,acc,inv,bnd,sav,sal] = await Promise.all([
+        const [cfg,acc,inv,bnd,sav,sal,bgt] = await Promise.all([
           fetch('/api/config').then(r=>r.json()),
           fetch('/api/accounts').then(r=>r.json()),
           fetch('/api/investments').then(r=>r.json()),
           fetch('/api/bonds').then(r=>r.json()),
           fetch('/api/savings').then(r=>r.json()),
-          fetch('/api/salaries').then(r=>r.json())
+          fetch('/api/salaries').then(r=>r.json()),
+          fetch('/api/budget').then(r=>r.json())
         ]);
         S.currency=cfg.currency||'PKR'; $c.value=S.currency;
         S.sheetUrl=cfg.sheetUrl||'';
         S.accounts=acc.sort((a,b)=>(a.name||'').localeCompare(b.name||''));
-        S.investments=inv; S.bonds=bnd; S.savings=sav; S.salaries=sal;
+        S.investments=inv; S.bonds=bnd; S.savings=sav; S.salaries=sal; S.budget=bgt;
       }catch(e){ toast('Could not reach server'); }
       S.loading=false; render();
     }
@@ -325,7 +328,7 @@
       syncTabs();
       if(S.loading){$a.innerHTML='<div class="loading">Loading portfolio</div>';return;}
       destroyCharts();
-      const r={overview:rOverview,accounts:rAccounts,investments:rInvestments,bonds:rBonds,savings:rSavings,salary:rSalary,import:rImport};
+      const r={overview:rOverview,accounts:rAccounts,investments:rInvestments,bonds:rBonds,savings:rSavings,salary:rSalary,budget:rBudget,import:rImport};
       $a.innerHTML=(r[S.tab]||rOverview)();
       if(S.tab==='overview')setTimeout(renderOverviewCharts,0);
       rModal();
@@ -725,6 +728,84 @@
         `}`;
     }
 
+    function rBudget(){
+      const bm=S.budgetMonth, by=S.budgetYear;
+      const items=S.budget.filter(x=>x.month===bm&&x.year===by);
+      const catTotals={};
+      BCATS.forEach(c=>{catTotals[c]={planned:0,actual:0};});
+      items.forEach(x=>{if(catTotals[x.category]){catTotals[x.category].planned+=(x.planned||0);catTotals[x.category].actual+=(x.actual||0);}});
+      const totalIncomePlan=catTotals['Income'].planned;
+      const totalIncomeAct=catTotals['Income'].actual;
+      const totalExpPlan=catTotals['Fixed Expenses'].planned+catTotals['Variable Expenses'].planned;
+      const totalExpAct=catTotals['Fixed Expenses'].actual+catTotals['Variable Expenses'].actual;
+      const totalSavPlan=catTotals['Savings'].planned;
+      const totalSavAct=catTotals['Savings'].actual;
+      const totalDebtPlan=catTotals['Debts'].planned;
+      const totalDebtAct=catTotals['Debts'].actual;
+      const remainPlan=totalIncomePlan-totalExpPlan-totalSavPlan-totalDebtPlan;
+      const remainAct=totalIncomeAct-totalExpAct-totalSavAct-totalDebtAct;
+      const catColors={'Income':'#22c55e','Fixed Expenses':'#ef4444','Variable Expenses':'#f59e0b','Savings':'#3b82f6','Debts':'#8b5cf6'};
+      const catIcons={'Income':'&#128181;','Fixed Expenses':'&#127968;','Variable Expenses':'&#128722;','Savings':'&#128176;','Debts':'&#128179;'};
+      return `
+        <div class="sh" style="margin-top:0">
+          <div class="sh-t">Monthly Budget</div>
+          <div style="display:flex;align-items:center;gap:8px">
+            <select class="cur-sel" id="bMonth" style="padding:6px 10px;font-size:13px">${MO.map((m,i)=>`<option value="${i+1}"${(i+1)===bm?' selected':''}>${m}</option>`).join('')}</select>
+            <input type="number" id="bYear" value="${by}" min="2000" max="2100" style="width:80px;padding:6px 10px;border:1px solid var(--bd);border-radius:8px;font:500 13px var(--fb)">
+            <button class="btn bp bsm" data-action="open" data-modal="budget">+ Add Item</button>
+          </div>
+        </div>
+        <div class="cards" style="margin-bottom:20px">
+          <div class="card" style="border-left:3px solid #22c55e">
+            <div class="st-l">Income</div>
+            <div class="st-v">${esc(fmt(totalIncomeAct||totalIncomePlan))}</div>
+            <div class="st-s">Planned: ${esc(fmt(totalIncomePlan))}</div>
+          </div>
+          <div class="card" style="border-left:3px solid #ef4444">
+            <div class="st-l">Expenses</div>
+            <div class="st-v">${esc(fmt(totalExpAct||totalExpPlan))}</div>
+            <div class="st-s">Planned: ${esc(fmt(totalExpPlan))}</div>
+          </div>
+          <div class="card" style="border-left:3px solid #3b82f6">
+            <div class="st-l">Remaining</div>
+            <div class="st-v ${(remainAct||remainPlan)>=0?'up':'down'}">${esc(fmt(remainAct||remainPlan))}</div>
+            <div class="st-s">Planned: ${esc(fmt(remainPlan))}</div>
+          </div>
+        </div>
+        <div class="sh"><div class="sh-t">Summary</div></div>
+        <div class="tw" style="margin-bottom:24px"><table>
+          <thead><tr><th>Category</th><th class="tr">Planned</th><th class="tr">Actual</th><th class="tr">Difference</th></tr></thead>
+          <tbody>
+            ${['Income','Fixed Expenses','Variable Expenses','Savings','Debts'].map(c=>{
+              const t=catTotals[c];
+              const diff=t.actual-t.planned;
+              return `<tr><td><strong>${c}</strong></td><td class="tr">${esc(fmt(t.planned))}</td><td class="tr">${esc(fmt(t.actual))}</td><td class="tr ${c==='Income'?(diff>=0?'up':'down'):(diff<=0?'up':'down')}">${esc(fmt(Math.abs(diff)))}</td></tr>`;
+            }).join('')}
+            <tr style="background:var(--bgs);font-weight:700"><td>Remaining</td><td class="tr">${esc(fmt(remainPlan))}</td><td class="tr">${esc(fmt(remainAct))}</td><td class="tr"></td></tr>
+          </tbody>
+        </table></div>
+        ${BCATS.map(cat=>{
+          const citems=items.filter(x=>x.category===cat);
+          return `
+            <div class="sh"><div class="sh-t" style="display:flex;align-items:center;gap:8px"><span>${catIcons[cat]||''}</span> ${cat}</div></div>
+            ${citems.length?`<div class="tw"><table>
+              <thead><tr><th>Description</th><th class="tr">Planned</th><th class="tr">Actual</th><th class="tr">Diff</th><th></th></tr></thead>
+              <tbody>${citems.map(x=>{
+                const diff=(x.actual||0)-(x.planned||0);
+                return `<tr>
+                  <td><strong>${esc(x.description||'')}</strong>${x.paymentMethod?'<br><span style="font-size:11px;color:var(--tx3)">'+esc(x.paymentMethod)+'</span>':''}</td>
+                  <td class="tr">${esc(fmt(x.planned||0))}</td>
+                  <td class="tr">${x.actual?esc(fmt(x.actual)):'<span style="color:var(--tx3)">\u2014</span>'}</td>
+                  <td class="tr ${cat==='Income'?(diff>=0?'up':'down'):(diff<=0?'up':'down')}">${x.actual?esc(fmt(Math.abs(diff))):''}</td>
+                  <td class="tr"><button class="btn bg bsm" data-action="edit" data-col="budget" data-id="${esc(x.id)}">&#9998;</button><button class="btn bg bsm" data-action="del" data-col="budget" data-id="${esc(x.id)}">&times;</button></td>
+                </tr>`;
+              }).join('')}
+              <tr style="background:var(--bgs);font-weight:600"><td>Total</td><td class="tr">${esc(fmt(catTotals[cat].planned))}</td><td class="tr">${esc(fmt(catTotals[cat].actual))}</td><td class="tr"></td><td></td></tr>
+              </tbody>
+            </table></div>`:`<div class="empty" style="padding:24px"><p>No ${cat.toLowerCase()} items yet</p><button class="btn bp bsm" style="margin-top:8px" data-action="open" data-modal="budget">+ Add Item</button></div>`}`;
+        }).join('')}`;
+    }
+
     function rImport(){
       return `
         <div class="sh" style="margin-top:0"><div class="sh-t">Import from Google Sheets</div></div>
@@ -885,6 +966,26 @@
             <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Salary'}</button></div>
           </form>`;
       }
+      else if(S.modal==='budget'){
+        const x=ed?S.budget.find(z=>z.id===ed):{};
+        const now=new Date();
+        const dm=x?.month||S.budgetMonth, dy=x?.year||S.budgetYear;
+        html=`<h2>${ed?'Edit':'Add'} Budget Item</h2>
+          <form data-type="budget">
+            <div class="fld"><label>Category</label><select name="category">${BCATS.map(c=>`<option${c===(x?.category||BCATS[0])?' selected':''}>${c}</option>`).join('')}</select></div>
+            <div class="fld"><label>Description</label><input name="description" required value="${esc(x?.description||'')}" placeholder="e.g. Rent, Groceries, My Salary"></div>
+            <div class="fr">
+              <div class="fld"><label>Planned Amount</label><input name="planned" type="number" step="any" value="${x?.planned||''}" placeholder="0"></div>
+              <div class="fld"><label>Actual Amount</label><input name="actual" type="number" step="any" value="${x?.actual||''}" placeholder="0"></div>
+            </div>
+            <div class="fld"><label>Payment Method (optional)</label><input name="paymentMethod" value="${esc(x?.paymentMethod||'')}" placeholder="e.g. Cash, HBL Online, Meezan Card"></div>
+            <div class="fr">
+              <div class="fld"><label>Month</label><select name="month">${MO.map((m,i)=>`<option value="${i+1}"${(i+1)===dm?' selected':''}>${m}</option>`).join('')}</select></div>
+              <div class="fld"><label>Year</label><input name="year" type="number" required value="${dy}" min="2000" max="2100"></div>
+            </div>
+            <div class="fa"><button type="button" class="btn bs" data-action="close">Cancel</button><button type="submit" class="btn bp">${ed?'Save Changes':'Add Item'}</button></div>
+          </form>`;
+      }
       $m.innerHTML=html?`<div class="ov"><div class="mdl">${html}</div></div>`:'';
     }
 
@@ -910,6 +1011,8 @@
           body={accountId:data.accountId,amount:parseFloat(data.amount)||0,month:parseInt(data.month),year:parseInt(data.year),notes:data.notes||'',date:Date.now()};
         }else if(type==='salary'){
           body={person:data.person||'',amount:parseFloat(data.amount)||0,month:parseInt(data.month),year:parseInt(data.year),notes:data.notes||'',date:Date.now()};
+        }else if(type==='budget'){
+          body={category:data.category||'Income',description:data.description||'',planned:parseFloat(data.planned)||0,actual:parseFloat(data.actual)||0,paymentMethod:data.paymentMethod||'',month:parseInt(data.month),year:parseInt(data.year)};
         }
         await fetch('/api/'+col+(id?'/'+id:''),{method:id?'PUT':'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
         closeModal(); toast(id?'Updated successfully':'Added successfully'); await loadAll();
@@ -934,7 +1037,7 @@
       if(act==='open'){S.modal=btn.dataset.modal;S.editId=null;rModal();return;}
       if(act==='edit'){
         const col=btn.dataset.col,id=btn.dataset.id;
-        const map={accounts:'account',investments:'investment',bonds:'bond',savings:'saving',salaries:'salary'};
+        const map={accounts:'account',investments:'investment',bonds:'bond',savings:'saving',salaries:'salary',budget:'budget'};
         S.modal=map[col];S.editId=id;rModal();return;
       }
       if(act==='del'){S._delCol=btn.dataset.col;S._delId=btn.dataset.id;S.modal='confirm-delete';rModal();return;}
@@ -954,6 +1057,11 @@
       render();
     });
     document.querySelectorAll('.tab').forEach(t=>t.addEventListener('click',()=>{S.tab=t.dataset.tab;render();}));
+
+    document.addEventListener('change', e=>{
+      if(e.target.id==='bMonth'){S.budgetMonth=parseInt(e.target.value);render();}
+      if(e.target.id==='bYear'){S.budgetYear=parseInt(e.target.value);render();}
+    });
 
     document.addEventListener('click', e=>{
       if(e.target.id==='importBtn'){

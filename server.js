@@ -16,7 +16,7 @@ app.use((req, res, next) => {
 });
 app.use(express.static(path.join(__dirname, 'public')));
 
-const DEFAULT_DATA = { config: { currency: 'PKR' }, accounts: [], investments: [], bonds: [], savings: [], salaries: [] };
+const DEFAULT_DATA = { config: { currency: 'PKR' }, accounts: [], investments: [], bonds: [], savings: [], salaries: [], budget: [] };
 
 let db = null;
 
@@ -120,6 +120,7 @@ crud('investments');
 crud('bonds');
 crud('savings');
 crud('salaries');
+crud('budget');
 
 function parseCSV(text) {
   const lines = text.split('\n').filter(l => l.trim());
